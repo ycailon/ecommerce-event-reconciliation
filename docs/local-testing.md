@@ -1,6 +1,6 @@
 # Local-only verification and maintenance
 
-This project deliberately uses **no GitHub Actions**, cloud runner or paid service. The local engine and test suite have **zero third-party Python dependencies**.
+The local engine and test suite have **zero third-party Python dependencies**.
 
 ## Linux / macOS
 
