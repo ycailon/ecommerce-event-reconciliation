@@ -10,6 +10,8 @@
 - Idempotent inserts and collision detection for reused event identifiers.
 - Minimal SQLite persistence, with synthetic, non-personal order references.
 - Distinct signed-event validation and reporting layers.
+- Explicit rejection of duplicate JSON object keys, malformed event types, non-ASCII currency symbols, and timestamps with submicrosecond precision.
+- Audit records for suppressed analytics omit the suppressed event ID; counts are still available.
 
 ## Required changes for a real Shopify + GCP deployment
 
@@ -21,6 +23,14 @@
 6. Decide whether order updates are immutable revisions or mutable state, preserve delivery-time/source-time distinctions, and verify historical backfills against source-of-truth operational orders.
 7. Document dataset region, ownership, deletion, retention, attribution design, disaster recovery, data-subject requests, and secure access review.
 8. Run dbt/BigQuery models with a real GCP project, service account and dataset; the samples have intentionally not been run against BigQuery.
+
+## Additional privacy and reporting considerations
+
+- The synthetic `order_id`/`event_id` strings contain no real people. Real identifiers may nevertheless be personal or linkable data; production audit and exception reports need access controls, retention limits and privacy review.
+- For a checkout event with `analytics_consent=false`, only a `suppressed_no_consent` audit outcome is recorded; no suppressed event ID or payload is persisted. Operational order events use a separate purpose and should not automatically be repurposed for analytics.
+- Reported currency values are three ASCII letters in the local contract; checking that a code is an *active, valid ISO 4217 currency* is a production-source requirement, not implemented here.
+- The local signature checker is demonstrative. A real HTTP adapter must map the provider's actual header, source, retry, and delivery semantics.
+- The reported reconciliation is a comparison of **accepted events only**. A missing checkout event can reflect withheld consent, event delay, source integration failure or other reasons. Treat the status as a data exception, not evidence of a checkout outage or lost revenue.
 
 ## A minimal suggested path
 

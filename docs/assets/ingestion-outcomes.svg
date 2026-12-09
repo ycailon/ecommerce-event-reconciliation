@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="365" viewBox="0 0 860 365" role="img" aria-labelledby="title desc">
+<title id="title">Signed event ingestion</title>
+<desc id="desc">Synthetic event stream  |  Outcome counts, not real customer traffic</desc>
+<rect x="0" y="0" width="860" height="365" rx="22" fill="#0b1d2d"/>
+<text x="32" y="45" font-family="Arial, sans-serif" font-size="25" font-weight="700" fill="#ffffff">Signed event ingestion</text>
+<text x="32" y="72" font-family="Arial, sans-serif" font-size="14" fill="#adc4cf">Synthetic event stream  |  Outcome counts, not real customer traffic</text>
+<text x="32" y="113" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#ffffff">7 signed deliveries processed</text>
+<text x="32" y="146" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#d2e0e6">Accepted</text>
+<rect x="240" y="129" width="515" height="22" rx="8" fill="#203b4b"/>
+<rect x="240" y="129" width="367.9" height="22" rx="8" fill="#4dc9a1"/>
+<text x="771" y="146" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#4dc9a1">5</text>
+<text x="32" y="208" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#d2e0e6">Duplicate replay</text>
+<rect x="240" y="191" width="515" height="22" rx="8" fill="#203b4b"/>
+<rect x="240" y="191" width="73.6" height="22" rx="8" fill="#8ebefb"/>
+<text x="771" y="208" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#8ebefb">1</text>
+<text x="32" y="270" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#d2e0e6">Consent-suppressed</text>
+<rect x="240" y="253" width="515" height="22" rx="8" fill="#203b4b"/>
+<rect x="240" y="253" width="73.6" height="22" rx="8" fill="#f7c56a"/>
+<text x="771" y="270" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#f7c56a">1</text>
+<text x="32" y="338" font-family="Arial, sans-serif" font-size="13" font-weight="400" fill="#d2e0e6">Suppressed analytics: audit outcome only, no event ID or checkout payload retained.</text>
+</svg>
