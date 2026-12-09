@@ -1,9 +1,11 @@
--- Illustrative BigQuery adaptation, not deployed or benchmarked.
--- Use a project-owned dataset and least-privilege service account in production.
+-- Illustrative BigQuery adaptation, NOT deployed or benchmarked.
+-- Matches local reconciliation output fields where possible; no PII shown.
+-- Replace the placeholder with a project-owned dataset and least-privilege account.
 with latest as (
     select
         order_id
         , event_type
+        , event_id
         , amount_cents
         , currency
         , row_number() over (
@@ -24,6 +26,7 @@ with latest as (
 , paid as (
     select
         order_id
+        , event_id
         , amount_cents
         , currency
     from
@@ -34,6 +37,7 @@ with latest as (
 , checkout as (
     select
         order_id
+        , event_id
         , amount_cents
         , currency
     from
@@ -49,6 +53,12 @@ select
         when p.amount_cents != c.amount_cents or p.currency != c.currency then 'amount_or_currency_mismatch'
         else 'matched'
     end as reconciliation_status
+    , p.amount_cents as paid_cents
+    , p.currency as paid_currency
+    , p.event_id as paid_event_id
+    , c.amount_cents as checkout_cents
+    , c.currency as checkout_currency
+    , c.event_id as checkout_event_id
 from
     paid p
 full outer join

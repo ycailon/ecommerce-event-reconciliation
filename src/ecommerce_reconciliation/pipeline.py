@@ -10,6 +10,7 @@ import base64
 import hashlib
 import hmac
 import json
+import re
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -28,7 +29,11 @@ def sign_webhook(body: bytes, secret: str) -> str:
 
 
 def verify_webhook(body: bytes, header: str, secret: str) -> bool:
-    if not body or not header or not secret:
+    if not isinstance(body, bytes) or not body:
+        return False
+    if not isinstance(header, str) or not header.strip():
+        return False
+    if not isinstance(secret, str) or not secret:
         return False
     return hmac.compare_digest(sign_webhook(body, secret), header.strip())
 
@@ -36,6 +41,11 @@ def verify_webhook(body: bytes, header: str, secret: str) -> bool:
 def _timestamp(value: Any) -> str:
     if not isinstance(value, str):
         raise ValidationError("occurred_at must be an ISO 8601 timestamp")
+    # Reject fractions that cannot be represented exactly by datetime.
+    # Otherwise two distinct signed nanosecond timestamps may hash identically.
+    fractional = re.search(r"\.([0-9]+)(?=Z|[+-][0-9]{2}:[0-9]{2}$)", value)
+    if fractional and len(fractional.group(1)) > 6:
+        raise ValidationError("occurred_at exceeds microsecond precision")
     try:
         dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError as exc:
@@ -45,14 +55,25 @@ def _timestamp(value: Any) -> str:
     dt = dt.astimezone(timezone.utc)
     if dt > datetime.now(timezone.utc) + timedelta(minutes=5):
         raise ValidationError("future event timestamp is not allowed")
-    return dt.isoformat(timespec="seconds")
+    # Keep microsecond precision so distinct signed payloads cannot collapse
+    # to the same fingerprint simply because they share the same second.
+    return dt.isoformat(timespec="microseconds")
+
+
+def _no_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValidationError(f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
 
 
 def validate(body: bytes) -> dict[str, Any]:
     if len(body) > 32_768:
         raise ValidationError("payload exceeds 32 KiB limit")
     try:
-        data = json.loads(body)
+        data = json.loads(body, object_pairs_hook=_no_duplicate_json_keys)
     except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         raise ValidationError("invalid JSON") from exc
     if not isinstance(data, dict):
@@ -63,11 +84,11 @@ def validate(body: bytes) -> dict[str, Any]:
         val = data[field]
         if not isinstance(val, str) or not 1 <= len(val) <= 100 or not all(c.isalnum() or c in "-_" for c in val):
             raise ValidationError(f"invalid {field}")
-    if data["event_type"] not in EVENT_TYPES:
+    if not isinstance(data["event_type"], str) or data["event_type"] not in EVENT_TYPES:
         raise ValidationError("unrecognized event type")
     if type(data["amount_cents"]) is not int or not 0 <= data["amount_cents"] <= 10**10:
         raise ValidationError("amount_cents must be a nonnegative integer")
-    if not isinstance(data["currency"], str) or len(data["currency"]) != 3 or not data["currency"].isalpha():
+    if not isinstance(data["currency"], str) or not re.fullmatch(r"[A-Za-z]{3}", data["currency"]):
         raise ValidationError("invalid ISO currency code")
     if type(data["analytics_consent"]) is not bool:
         raise ValidationError("analytics_consent must be boolean")
@@ -111,7 +132,8 @@ class EventStore:
         # Browser-side analytics events require explicit consent. Operational orders
         # are a separate source with a distinct operational purpose.
         if data["event_type"] == "checkout_completed" and not data["analytics_consent"]:
-            self._audit(event_id, "suppressed_no_consent")
+            # Avoid retaining identifiers from non-consented analytics events.
+            self._audit(None, "suppressed_no_consent")
             return "suppressed_no_consent"
 
         # The consent flag is intentionally not stored: no raw payload or personal data.
@@ -158,9 +180,16 @@ class EventStore:
                 status = "amount_or_currency_mismatch"
             else:
                 status = "matched"
-            output.append({"order_id": order_id, "status": status,
-                           "paid_cents": paid["amount_cents"] if paid else None,
-                           "checkout_cents": checkout["amount_cents"] if checkout else None})
+            output.append({
+                "order_id": order_id,
+                "status": status,
+                "paid_cents": paid["amount_cents"] if paid else None,
+                "paid_currency": paid["currency"] if paid else None,
+                "paid_event_id": paid["event_id"] if paid else None,
+                "checkout_cents": checkout["amount_cents"] if checkout else None,
+                "checkout_currency": checkout["currency"] if checkout else None,
+                "checkout_event_id": checkout["event_id"] if checkout else None,
+            })
         return output
 
     def close(self) -> None:

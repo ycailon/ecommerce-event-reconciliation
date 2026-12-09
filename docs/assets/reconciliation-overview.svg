@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="480" viewBox="0 0 1040 480" role="img" aria-labelledby="title desc">
+<title id="title">Order-to-checkout reconciliation</title>
+<desc id="desc">Independent synthetic demo  |  Latest accepted events per order</desc>
+<rect x="0" y="0" width="1040" height="480" rx="22" fill="#0b1d2d"/>
+<text x="32" y="45" font-family="Arial, sans-serif" font-size="25" font-weight="700" fill="#ffffff">Order-to-checkout reconciliation</text>
+<text x="32" y="72" font-family="Arial, sans-serif" font-size="14" fill="#adc4cf">Independent synthetic demo  |  Latest accepted events per order</text>
+<rect x="32" y="101" width="231" height="105" rx="12" fill="#193244"/>
+<text x="50" y="149" font-family="Arial, sans-serif" font-size="38" font-weight="700" fill="#4dc9a1">1</text>
+<text x="50" y="179" font-family="Arial, sans-serif" font-size="13" font-weight="400" fill="#d2e0e6">Matched</text>
+<rect x="280" y="101" width="231" height="105" rx="12" fill="#193244"/>
+<text x="298" y="149" font-family="Arial, sans-serif" font-size="38" font-weight="700" fill="#ed987d">1</text>
+<text x="298" y="179" font-family="Arial, sans-serif" font-size="13" font-weight="400" fill="#d2e0e6">Amount / currency mismatch</text>
+<rect x="528" y="101" width="231" height="105" rx="12" fill="#193244"/>
+<text x="546" y="149" font-family="Arial, sans-serif" font-size="38" font-weight="700" fill="#f7c56a">1</text>
+<text x="546" y="179" font-family="Arial, sans-serif" font-size="13" font-weight="400" fill="#d2e0e6">Order without checkout event</text>
+<rect x="776" y="101" width="231" height="105" rx="12" fill="#193244"/>
+<text x="794" y="149" font-family="Arial, sans-serif" font-size="38" font-weight="700" fill="#8ebefb">0</text>
+<text x="794" y="179" font-family="Arial, sans-serif" font-size="13" font-weight="400" fill="#d2e0e6">Checkout without order</text>
+<text x="32" y="250" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#93abb8">Synthetic order</text>
+<text x="230" y="250" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#93abb8">Status</text>
+<text x="650" y="250" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#93abb8">Paid</text>
+<text x="816" y="250" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#93abb8">Checkout</text>
+<rect x="32" y="254" width="976" height="40" rx="7" fill="#142b3b"/>
+<text x="43" y="278" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#d2e0e6">ORD001</text>
+<text x="230" y="278" font-family="Arial, sans-serif" font-size="13" font-weight="400" fill="#4dc9a1">matched</text>
+<text x="650" y="278" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#d2e0e6">USD 120.00</text>
+<text x="816" y="278" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#d2e0e6">USD 120.00</text>
+<text x="43" y="327" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#d2e0e6">ORD002</text>
+<text x="230" y="327" font-family="Arial, sans-serif" font-size="13" font-weight="400" fill="#ed987d">amount or currency mismatch</text>
+<text x="650" y="327" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#d2e0e6">USD 50.00</text>
+<text x="816" y="327" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#d2e0e6">USD 45.00</text>
+<rect x="32" y="352" width="976" height="40" rx="7" fill="#142b3b"/>
+<text x="43" y="376" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#d2e0e6">ORD003</text>
+<text x="230" y="376" font-family="Arial, sans-serif" font-size="13" font-weight="400" fill="#f7c56a">order without checkout</text>
+<text x="650" y="376" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#d2e0e6">USD 80.00</text>
+<text x="816" y="376" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#d2e0e6">—</text>
+<text x="32" y="449" font-family="Arial, sans-serif" font-size="13" font-weight="400" fill="#d2e0e6">A missing checkout event may reflect withheld consent—not an operational checkout failure.</text>
+</svg>

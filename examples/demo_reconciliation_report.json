@@ -1,0 +1,39 @@
+{
+  "ingestion": {
+    "inserted": 5,
+    "suppressed_no_consent": 1,
+    "duplicate": 1
+  },
+  "reconciliation": [
+    {
+      "order_id": "ORD001",
+      "status": "matched",
+      "paid_cents": 12000,
+      "paid_currency": "USD",
+      "paid_event_id": "evt_1",
+      "checkout_cents": 12000,
+      "checkout_currency": "USD",
+      "checkout_event_id": "evt_2"
+    },
+    {
+      "order_id": "ORD002",
+      "status": "amount_or_currency_mismatch",
+      "paid_cents": 5000,
+      "paid_currency": "USD",
+      "paid_event_id": "evt_3",
+      "checkout_cents": 4500,
+      "checkout_currency": "USD",
+      "checkout_event_id": "evt_4"
+    },
+    {
+      "order_id": "ORD003",
+      "status": "order_without_checkout",
+      "paid_cents": 8000,
+      "paid_currency": "USD",
+      "paid_event_id": "evt_5",
+      "checkout_cents": null,
+      "checkout_currency": null,
+      "checkout_event_id": null
+    }
+  ]
+}

@@ -12,3 +12,13 @@
 ## Initial checkpoint
 - Python stdlib implementation; verified offline synthetic fixtures.
 - BigQuery/dbt files are illustrative and not deployment validated.
+
+## Portfolio reliability checkpoint (December 2026)
+- Consent-suppressed `checkout_completed` events must not persist their event ID in `ingestion_audit`; retain outcome counters only.
+- Normalize timestamps to UTC **without losing microsecond precision**. If the input provides finer precision, reject it instead of hashing a truncated timestamp.
+- Reject duplicate JSON object keys and malformed event types with `ValidationError` rather than letting an unexpected Python type error propagate.
+- Use only ASCII three-letter currency codes; validate signature header types before comparing HMAC signatures.
+- Report the accepted paid and checkout amounts, currencies, and event references with reconciliation status; the returned IDs are synthetic here and require privacy controls if real.
+- The CLI and `scripts/build_portfolio_preview.py` share the same executable pipeline. Generated JSON and SVG artifacts are checked with `--verify`, and `--write` is for intentional regeneration.
+- The standard-library unittest suite is the only automated test runner; GitHub Actions must not be added without explicit new approval.
+- BigQuery/dbt examples remain illustrative and must not be presented as tested GCP integrations.

@@ -1,78 +1,112 @@
 # E-commerce Event Reconciliation
 
-**Independent portfolio demonstration** | Python / SQL / signed event validation / consent-aware ingestion / reconciliation
+**Python · SQL · signed event ingestion · idempotency · consent-aware analytics · order reconciliation**
 
-This is a small but fully runnable proof of work inspired by common ecommerce data-engineering problems. **It is an independent synthetic demonstration, not commissioned by or endorsed by a real business or platform provider.** No production services, customer records, or company-owned code are used.
+An independently built demonstration of how e-commerce event pipelines can prevent duplicate counts, flag order/checkout amount discrepancies, and produce a reviewable exception report. It's designed to show the engineering behind trustworthy order analytics—not just the dashboard.
 
-## Why this exists
+> **Portfolio disclosure:** This is a standalone, **synthetic** proof of work, not a commissioned client deployment. It has no real shopper data, production Shopify webhook endpoint, validated BigQuery deployment, or customer performance metrics.
 
-A commerce order can appear in different systems: operational checkout, marketing events, and downstream reporting. When retries create duplicates or one event records a different amount, dashboards can silently disagree with accounting. This project shows one controlled way to verify incoming events, reject unexpected payloads, preserve one canonical record per event, and report discrepancies.
+![Order reconciliation preview generated from the executable synthetic CLI demo](docs/assets/reconciliation-overview.svg)
+
+[Case study](docs/case-study.md) · [Reconciliation report](examples/demo_reconciliation_report.json) · [Ingestion outcomes](docs/assets/ingestion-outcomes.svg) · [Local test guide](docs/local-testing.md) · [Security boundaries](docs/security-and-deployment.md)
+
+## The business problem
+
+One order can appear in an operational system, a checkout event stream, and a reporting warehouse. Retried webhooks, missing consent, and mismatched amounts can lead to competing counts or misleading dashboards.
+
+This reference implementation provides a small, inspectable workflow to authenticate a signed payload, validate its schema, reject conflicting event replays, enforce checkout-analytics consent, and reconcile accepted order and checkout events. Missing checkout analytics **does not prove** that a checkout failed: the event may be absent because analytics consent was withheld.
 
 ```mermaid
 flowchart LR
-    A[Synthetic signed event] --> B[HMAC verification]
-    B --> C[Allowlist + timestamp validation]
-    C --> D{Analytics event with consent?}
-    D -->|No| E[Suppress + audit]
-    D -->|Yes or operational order| F[Idempotent SQLite store]
-    F --> G[Order and checkout reconciliation]
-    G --> H[JSON exception report]
+    A[Signed synthetic payload] --> B[HMAC SHA-256 verification]
+    B --> C[Strict JSON, schema and timestamp checks]
+    C --> D{Checkout analytics consent?}
+    D -->|No| E[Suppress; record outcome only]
+    D -->|Yes or operational order| F[Idempotent SQLite event store]
+    F --> G[Latest order / checkout comparison]
+    G --> H[JSON exceptions and SVG preview]
 ```
 
-## Run it (Python 3.10+, no dependencies required)
+## Reproduce the example — no paid services
 
-From this repository's root:
+**Requirements:** Python 3.10+; the project uses the Python standard library only.
+
+Linux / macOS, from the repository root:
 
 ```bash
 PYTHONPATH=src python -m ecommerce_reconciliation.cli demo
 PYTHONPATH=src python -m unittest discover -s tests -v
+python scripts/build_portfolio_preview.py --verify
 ```
 
-On Windows PowerShell:
+Windows PowerShell:
 
 ```powershell
 $env:PYTHONPATH = 'src'
 python -m ecommerce_reconciliation.cli demo
 python -m unittest discover -s tests -v
+python scripts/build_portfolio_preview.py --verify
 ```
 
-The demo writes `output/reconciliation.json`. It produces four meaningful outcomes: matched order; a mismatched amount; an order missing a consented checkout event; and a duplicate replay. **No real customer information is involved.**
+The CLI writes `output/reconciliation.json` (ignored by Git). The verifier independently runs the same CLI in a temporary directory and checks that the three published assets match the current demo output. To intentionally regenerate the assets after changing synthetic input or processing rules:
 
-## Implemented features
+```bash
+python scripts/build_portfolio_preview.py --write
+```
 
-| Concern | Demonstration |
+The [local testing guide](docs/local-testing.md) includes testing and troubleshooting details. No GitHub Actions workflow is required or configured.
+
+## Verified synthetic example
+
+| Outcome | Count | Explanation |
+| --- | ---: | --- |
+| Accepted signed events | 5 | Two accepted events each for `ORD001`/`ORD002`, one accepted operational event for `ORD003` |
+| Duplicate replay | 1 | Repeated `evt_1` matches the original canonical payload |
+| Consent-suppressed checkout event | 1 | `evt_6` is not stored as a commerce event and its ID is not retained in the audit table |
+| Matched order | 1 | `ORD001`: both amounts USD 120.00 |
+| Amount mismatch | 1 | `ORD002`: USD 50.00 paid vs USD 45.00 checkout |
+| Order without checkout event | 1 | `ORD003`: checkout analytics suppressed due to missing consent |
+
+All event IDs, orders, timestamps and amounts are fictional. See [input fixture](examples/synthetic_events.jsonl), [generated JSON report](examples/demo_reconciliation_report.json), and [chart](docs/assets/ingestion-outcomes.svg).
+
+## Implemented controls
+
+| Area | Local behavior |
 | --- | --- |
-| Authenticity | HMAC SHA-256 signature verified against original bytes |
-| Input safety | Strict schema, ISO timestamps, size cap, no surprise fields |
-| Idempotency | Event ID uniqueness plus canonical content-hash comparison |
-| Consent | Browser analytics with `analytics_consent=false` never persisted |
-| Audit | Ingestion outcomes recorded without raw customer payloads |
-| Reconciliation | Compare latest paid operational orders with checkout events |
-| Validation | Unit tests for replay, tampering, consent, mismatches, timestamps, persistence |
-| Warehouse design | BigQuery SQL and example dbt staging files (illustrative only) |
+| Authentication | HMAC SHA-256 comparison over the exact received bytes before JSON parsing |
+| Validation | 32 KiB payload limit; strict field allowlist, nonnegative integer cents, three ASCII currency letters, explicit-timezone timestamps and no duplicate JSON object keys |
+| Time precision | UTC normalization retaining microseconds; rejects finer-than-microsecond values rather than silently truncating them |
+| Idempotency | Event-ID primary key; exact canonical replay accepted as a duplicate, contradictory reuse rejected |
+| Consent | `checkout_completed` without analytics consent is not stored; its audit outcome has no event identifier |
+| Persistence | Standard-library SQLite store and minimal ingestion outcome audit |
+| Reconciliation | Latest accepted operational and checkout events per synthetic order, with amount, currency, and event-reference columns |
+| Tests | Offline regression tests for authentication, consent, replay conflicts, timestamps, malformed JSON, persistence and reporting |
 
-## Project structure
+## Repository structure
 
 ```text
-src/ecommerce_reconciliation/  # signed ingestion, SQLite state and CLI
-tests/                         # offline unit tests
-examples/                      # fictional JSONL events
-sql/                           # proposed BigQuery adaptation
-dbt/                           # example dbt models, not run on live BigQuery
-docs/                          # security and production deployment boundary
+src/ecommerce_reconciliation/    # signed ingestion, SQLite state, local demo CLI
+tests/                           # dependency-free unittest suite
+examples/                        # fictional events and generated reconciliation JSON
+scripts/                          # deterministic SVG and report verifier
+docs/assets/                     # generated portfolio graphics
+docs/                            # case study, test guide, production boundaries
+sql/                             # illustrative BigQuery reconciliation query
+dbt/                             # illustrative dbt staging design (not run)
 ```
 
-## Key engineering decisions
+## Engineering decisions and boundaries
 
-1. **Small surface area.** The demo uses a deliberately restricted event schema rather than accepting arbitrary Shopify JSON. Real Shopify payload mapping is follow-up integration work.
-2. **Separate operational and behavioral purposes.** Operational order events may enter without analytics consent; checkout events require affirmative consent before storage. Production purpose limitation requires legal review.
-3. **No silent overwrite.** Identical retried event IDs are idempotent; conflicting event IDs are rejected.
-4. **Document the unknowns.** BigQuery, GCP IAM, Cloud Run, dbt runtime behavior, monitoring, and source semantics must be verified before a production deployment.
+- The canonical schema is deliberately **provider-neutral**; it is not an actual Shopify webhook body. Its HMAC algorithm is compatible with Shopify-style verification but real topic/header mapping requires implementation and testing.
+- **Operational order events and behavioral checkout analytics have different purposes.** The local demo applies the consent rule to the latter; real use requires privacy/legal assessment.
+- This project is an **offline prototype**. It does not include HTTP ingress, queue retries/dead-letter handling, rate limiting, production secrets, cloud IAM, cross-source identity attribution or monitoring.
+- In real deployments, order/event identifiers can be personal data even without names or emails. The synthetic example is intentionally non-personal; no general compliance certification is claimed.
+- The BigQuery SQL and dbt files illustrate a possible warehouse adaptation. They have not been executed in GCP or validated against a live source.
 
-Read [Security and deployment considerations](docs/security-and-deployment.md) for the actual gap to a production Cloud Run/BigQuery implementation.
+See [security/deployment notes](docs/security-and-deployment.md) and [full case study](docs/case-study.md).
 
-## Possible paid engagement scope
+## Example consulting deliverables
 
-A two-week first assignment could cover verified source-event mapping, consent/identity rules, a robust ingestion contract, replay tests, and an exception/reconciliation report. The exact scope and hours should be agreed after review of the company's real architecture.
+For an authorized e-commerce or SaaS engagement, the service could include: event-source inventory, signature and schema mapping, identity/consent contract, deterministic duplicate prevention, reconciliation exception reports, historical replay tests, and a handover runbook. The exact architecture, scope and fees would depend on the client's real systems.
 
-**Author:** Ysmael A. Cailon | [GitHub profile](https://github.com/ycailon)
+**Author:** Ysmael A. Cailon · [GitHub portfolio](https://github.com/ycailon) · [MIT license](LICENSE)

@@ -1,21 +1,16 @@
-# Publish this demo to a new public GitHub repository
+# Published repository — maintenance notes
 
-**Suggested repository name:** `ecommerce-event-reconciliation`
+This repository is **already public** at <https://github.com/ycailon/ecommerce-event-reconciliation>. The former instructions for creating a new, empty repository were obsolete and have been replaced.
 
-1. On GitHub, create a new **public, empty** repository with the suggested name under `ycailon`. Do **not** initialize with a README, .gitignore or license; this package includes its own README and .gitignore.
-2. Extract the provided ZIP file, then open PowerShell in the extracted project root (where `README.md` lives).
-3. Run:
+## Safe workflow
 
-```powershell
-git init -b main
-git add .
-git commit -m "Add synthetic ecommerce reconciliation portfolio demo"
-git remote add origin https://github.com/ycailon/ecommerce-event-reconciliation.git
-git push -u origin main
-```
+1. Create a feature branch from `main`.
+2. Change only intended files; keep sample records and demo credentials synthetic.
+3. Follow the commands in [local testing](docs/local-testing.md): run the unittest suite, compile Python, and verify synthetic SVG/JSON artifacts.
+4. Regenerate the artifacts using `python scripts/build_portfolio_preview.py --write` only if demo logic or fixtures intentionally change.
+5. Open a pull request, review its changes, and merge only after local verification.
+6. Publish links and status accurately. This is a local prototype, **not** an actual Shopify/GCP/BigQuery deployment.
 
-4. Verify the visible README and `tests/` folder, then update the tailored resume's portfolio reference if desired.
+This project does not require GitHub Actions, a credit card, a paid hosting service, or a GCP account.
 
-**Alternatively:** after you create the empty repository, tell ChatGPT its exact `owner/repo` name. The connected GitHub tool can add files to existing repositories.
-
-**Before first deployment:** read `docs/security-and-deployment.md`. This is intentionally not a deployable production Shopify/GCP application.
+The repository's **About** description/topic tags must be updated through GitHub settings when the connected tool cannot edit them.
